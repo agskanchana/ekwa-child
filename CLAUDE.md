@@ -4,6 +4,92 @@
 
 This is a WordPress Full Site Editing (FSE) child theme based on the **Ekwa** parent theme. AI (Claude Code) uses this file plus the contents of the `instructions/` folder to design and build the complete theme: header, footer, front page, inner pages, patterns, and theme.json configuration.
 
+---
+
+## Prompt to Give the AI
+
+After placing your screenshots, images, videos, and mockup HTML into the `instructions/` folder, open Claude Code in the **child theme directory** and use this prompt:
+
+### Basic Prompt (no mockup HTML):
+```
+Read the CLAUDE.md file in this directory. This is a WordPress FSE child theme.
+
+I've added:
+- Design inspiration screenshots in instructions/screenshots/
+- Client images in instructions/images/ (organized in subfolders)
+- Client videos in instructions/videos/
+
+Practice name: [YOUR PRACTICE NAME]
+Specialty: [dental / cosmetic / ophthalmology / dermatology / etc.]
+Website URL: [YOUR LOCAL DEV URL e.g. http://ekwa-fse.test]
+
+Please:
+1. First, go to Appearance > Media Importer and import all images and videos
+2. Read the media manifest at wp-content/uploads/ekwa-media-manifest.json
+3. Analyze the screenshots for design inspiration
+4. Ask me about fonts, colors, and any preferences before starting
+5. Then build the complete theme: theme.json, header, footer, front-page and all needed patterns
+```
+
+### With Mockup HTML:
+```
+Read the CLAUDE.md file in this directory. This is a WordPress FSE child theme.
+
+I've added:
+- Client images in instructions/images/ (organized in subfolders)
+- Client videos in instructions/videos/
+- HTML mockup in instructions/mockup-html/ (generated using the parent theme's mockup-instructions.md)
+
+Practice name: [YOUR PRACTICE NAME]
+Specialty: [dental / cosmetic / ophthalmology / dermatology / etc.]
+Website URL: [YOUR LOCAL DEV URL e.g. http://ekwa-fse.test]
+
+Please:
+1. First, go to Appearance > Media Importer and import all images and videos
+2. Read the media manifest at wp-content/uploads/ekwa-media-manifest.json
+3. Open and analyze the mockup HTML files — these use the exact same HTML patterns as our WordPress blocks
+4. Convert the mockup to WordPress block markup: theme.json, header, footer, front-page and all needed patterns
+5. Map mockup images to imported media using the manifest (match by filename)
+
+The mockup HTML uses ekwa block CSS classes (ekwa-section, ekwa-flex, ekwa-grid, ekwa-btn, etc.) that map 1:1 to our custom blocks. Convert each HTML element to its corresponding WordPress block.
+```
+
+### With Brand Guide:
+```
+Read the CLAUDE.md file in this directory. This is a WordPress FSE child theme.
+
+I've added:
+- Brand guidelines in instructions/brand-guide/
+- Client images in instructions/images/ (organized in subfolders)
+- Client videos in instructions/videos/
+
+Practice name: [YOUR PRACTICE NAME]
+Specialty: [dental / cosmetic / ophthalmology / dermatology / etc.]
+Website URL: [YOUR LOCAL DEV URL e.g. http://ekwa-fse.test]
+
+Please:
+1. First, read the brand guide for fonts, colors, and brand rules
+2. Go to Appearance > Media Importer and import all images and videos
+3. Read the media manifest at wp-content/uploads/ekwa-media-manifest.json
+4. Download the brand fonts into assets/fonts/ and configure theme.json
+5. Analyze the screenshots for design inspiration
+6. Then build the complete theme: theme.json, header, footer, front-page and all needed patterns
+```
+
+### Adding Extra Context (append to any prompt above):
+```
+Additional notes:
+- [We have 2 locations: Redlands and San Bernardino]
+- [The hero section should feature the doctor prominently]
+- [Use a warm, welcoming color palette — not clinical]
+- [We want a sticky header with a top info bar]
+- [Services to highlight: Implants, Cosmetic Dentistry, Invisalign, Emergency]
+- [Include a testimonials section on the front page]
+- [The footer should have a dark background with a map]
+```
+
+---
+
 ## Quick Start Workflow
 
 1. **Read this file completely** before making any changes
@@ -12,9 +98,9 @@ This is a WordPress Full Site Editing (FSE) child theme based on the **Ekwa** pa
 4. **Read the media manifest** at `wp-content/uploads/ekwa-media-manifest.json` for attachment IDs
 5. **Ask the user** for fonts and colors if no brand guide is provided
 6. **Download fonts** to `assets/fonts/`, update `theme.json`
-7. **Build templates** in order: theme.json → header.html → footer.html → front-page.html → page.html → others
+7. **Build templates** in order: theme.json → header.html → footer.html → front-page.html → patterns
 8. **Analyze screenshots** in `instructions/screenshots/` for design inspiration
-9. **Match mockups** if HTML mockups exist in `instructions/mockup-html/`, the block markup output should visually match those designs
+9. **Convert mockups** if HTML mockups exist in `instructions/mockup-html/`, convert each HTML element to its corresponding WordPress block using the mapping rules below
 
 ## Instructions Folder Structure
 
@@ -27,11 +113,16 @@ instructions/
 │                      # These MUST be imported into WP media gallery before use
 ├── videos/            # Client videos (intro, testimonials, procedures)
 │                      # These MUST be imported into WP media gallery before use
-├── mockup-html/       # OPTIONAL: HTML mockup files
+├── mockup-html/       # OPTIONAL: HTML mockup files with their assets
 │   ├── front-page.html   # If provided, front-page block markup output must match this design
-│   └── inner-page.html   # If provided, page.html block markup output must match this design
-│                          # NOTE: The actual code MUST be WordPress block markup, not raw HTML
-│                          # The mockup is only a visual reference for how the output should look
+│   ├── inner-page.html   # If provided, page.html block markup output must match this design
+│   ├── css/               # Mockup stylesheets (for visual reference only)
+│   ├── js/                # Mockup scripts (for visual reference only)
+│   └── images/            # Mockup images (DO NOT import these — they are design reference only)
+│                          # NOTE: The actual code MUST be WordPress block markup, not raw HTML.
+│                          # The mockup + its CSS/JS/images are ONLY a visual reference.
+│                          # Open the HTML files in a browser to see the target design,
+│                          # then replicate that look using WordPress block markup.
 └── brand-guide/       # OPTIONAL: Brand guidelines (logo, fonts, colors)
                        # If not provided, ASK the user for font and color preferences
 ```
@@ -78,10 +169,15 @@ instructions/
 ## Media Import Workflow
 
 ### Importing Images & Videos
-1. Images in `instructions/images/` and videos in `instructions/videos/` must be imported into the WordPress media gallery
-2. Use the Media Importer admin page (Appearance > Media Importer) to upload them as a ZIP, OR import them programmatically
+1. Place images in `instructions/images/` and videos in `instructions/videos/`
+   - Organize in subfolders: `images/hero/`, `images/services/`, `images/team/`, etc.
+   - Folder names become categories in the manifest
+2. Go to **Appearance > Media Importer** and click **"Import All (Images + Videos)"**
+   - Duplicates are auto-skipped (SHA-256 hash check)
+   - To add more files later, just drop them in the folders and click import again
 3. After import, read `wp-content/uploads/ekwa-media-manifest.json` for the attachment IDs and URLs
 4. Use these attachment IDs when building patterns and templates
+5. If images were uploaded manually through Media Library, click **"Scan All Media Library"** to include them in the manifest
 
 ### Referencing Media in Block Markup
 - **Image block**: `<!-- wp:image {"id":42,"sizeSlug":"large"} -->`
@@ -120,14 +216,13 @@ All templates follow this structure:
 
 ## Template Files to Build
 
-### Templates to Create (ALL required)
+### Templates to Create
 1. `front-page.html` — Homepage with pattern sections
-2. `page.html` — Inner pages with banner + conditional title
-3. `index.html` — Blog listing
-4. `single.html` — Single blog post
-5. `archive.html` — Category/tag archives
-6. `404.html` — Not found page
-7. `search.html` — Search results page
+2. `parts/header.html` — Desktop header
+3. `parts/footer.html` — Desktop footer
+4. Pattern files in `patterns/` — One per page section
+
+**Note:** page.html, index.html, single.html, archive.html, 404.html, search.html will use common styles built separately later. Do NOT create these yet.
 
 ### front-page.html
 Structure:
@@ -148,44 +243,6 @@ Structure:
 <!-- wp:template-part {"slug":"mobile-footer","area":"uncategorized"} /-->
 ```
 
-### page.html
-Structure:
-```
-<!-- wp:template-part {"slug":"mobile-header","area":"header"} /-->
-<!-- wp:template-part {"slug":"header","area":"header"} /-->
-
-<!-- wp:ekwa/inner-banner {"align":"full"} /-->
-
-<!-- wp:group {"tagName":"main","layout":{"type":"default"}} -->
-<main class="wp-block-group">
-    <!-- wp:group {"style":{"spacing":{"padding":{"top":"var:preset|spacing|xl","bottom":"var:preset|spacing|xl"}}},"layout":{"type":"constrained"}} -->
-    <div class="wp-block-group" style="padding-top:var(--wp--preset--spacing--xl);padding-bottom:var(--wp--preset--spacing--xl)">
-        <!-- wp:ekwa/page-title /-->
-        <!-- wp:post-content {"layout":{"type":"constrained"}} /-->
-    </div>
-    <!-- /wp:group -->
-</main>
-<!-- /wp:group -->
-
-<!-- wp:template-part {"slug":"footer","area":"footer"} /-->
-<!-- wp:template-part {"slug":"mobile-footer","area":"uncategorized"} /-->
-```
-
-### index.html (Blog Listing)
-Design a clean, professional blog listing suitable for medical/dental websites. Use post cards in a grid layout with featured images, titles, excerpts, dates. Should feel trustworthy and clinical yet modern.
-
-### single.html (Single Post)
-Single blog post with featured image, metadata (date, author, categories), post content, post navigation, and comments section. Clean readable typography.
-
-### archive.html (Category/Tag Archives)
-Archive listing with archive title/description header, post grid, and pagination.
-
-### 404.html (Not Found)
-Friendly error page with large 404 heading, helpful message, search bar, and back-to-home button.
-
-### search.html (Search Results)
-Search results page showing the search query, matching posts in a list/grid, and pagination. Include a search form at the top for refining the query.
-
 All templates follow the same wrapper structure:
 ```
 mobile-header → header → [content] → footer → mobile-footer
@@ -203,14 +260,15 @@ Unless told otherwise, the desktop header MUST include:
 | Address / Directions | `<!-- wp:ekwa/address -->` or `<!-- wp:ekwa/address-dropdown -->` | Use dropdown for multi-location |
 | Phone Numbers | `<!-- wp:ekwa/phone -->` or `<!-- wp:ekwa/phone-dropdown -->` | Use dropdown for multi-location / multi-type |
 | Navigation Menu | `<!-- wp:navigation {"ref":ID} -->` | Core block, needs ref ID from WP |
-| CTA Button | `<!-- wp:buttons -->` | "Request an Appointment" or "Contact Us" |
+| CTA Button | `<!-- wp:ekwa/button -->` | "Request an Appointment" or "Contact Us" |
 | Search | `<!-- wp:ekwa/search -->` | Custom search icon with overlay |
+| Inline text | `<!-- wp:ekwa/text -->` | For labels, badges (e.g. "Family Owned Since 1987") |
 
 ### Header Layout Pattern
 Typically a multi-row header:
-- **Top bar**: Address, phone, social icons (smaller, secondary)
-- **Main bar**: Logo, navigation, CTA button, search icon
-- Use `<!-- wp:group -->` with flex layout to arrange elements
+- **Top bar**: Use `ekwa/section` (tagName: "div") → `ekwa/container` → `ekwa/flex` (space-between) with address, phone, social icons
+- **Main bar**: Use `ekwa/section` (tagName: "div") → `ekwa/container` → `ekwa/flex` (space-between) with logo, navigation, CTA button, search icon
+- Use `ekwa/flex` for all horizontal arrangements — NOT `core/group` with flex layout
 
 ---
 
@@ -220,14 +278,17 @@ Unless told otherwise, the desktop footer MUST include:
 
 | Element | Block to Use |
 |---------|-------------|
+| Footer layout | `ekwa/section` → `ekwa/container` → `ekwa/grid` for columns |
 | Footer Menu | `<!-- wp:navigation -->` with pages: Accessibility, Privacy Policy, Sitemap |
 | Business Name + Copyright | `<!-- wp:ekwa/copyright -->` |
 | Address + Directions | `<!-- wp:ekwa/address -->` |
 | Phone Numbers | `<!-- wp:ekwa/phone -->` |
-| Powered By Link | Paragraph or custom HTML |
+| Powered By Link | Paragraph |
 | Scroll Up Button | `<!-- wp:ekwa/scroll-top -->` |
 | Google Map | `<!-- wp:ekwa/map -->` |
 | Working Hours | `<!-- wp:ekwa/hours -->` |
+
+Use `ekwa/grid` for footer column layout, `ekwa/flex` for horizontal groupings within columns.
 
 ---
 
@@ -524,130 +585,165 @@ Use this to wrap blocks that should only appear on certain devices or page types
 
 ---
 
-## Core Block Reference
+## Mockup HTML → WordPress Block Conversion
 
-### Site Logo
+The mockup HTML uses `ekwa-*` CSS classes that map 1:1 to custom WordPress blocks. Convert each element by matching the CSS class to the corresponding block.
+
+### Conversion Map
+
+| Mockup CSS Class / HTML | WordPress Block | Notes |
+|------------------------|----------------|-------|
+| `.ekwa-section` / `<section>` | `<!-- wp:ekwa/section -->` | tagName, bg image, overlay, containerWidth |
+| `.ekwa-container` | `<!-- wp:ekwa/container -->` | maxWidth attribute |
+| `.ekwa-flex` | `<!-- wp:ekwa/flex -->` | direction, justifyContent, alignItems, wrap |
+| `.ekwa-grid` | `<!-- wp:ekwa/grid -->` | columns, tabletColumns, mobileColumns |
+| `.ekwa-btn` / `<a class="ekwa-btn">` | `<!-- wp:ekwa/button -->` | text, url, variant, size, iconClass |
+| `.ekwa-button-group` | `<!-- wp:ekwa/button-group -->` | justifyContent, direction |
+| `.ekwa-text` / `<span>` | `<!-- wp:ekwa/text -->` | tagName, text |
+| `.ekwa-card-link` / `<a>` wrapper | `<!-- wp:ekwa/card-link -->` | url, InnerBlocks |
+| `.ekwa-icon` / `<i class="fa-*">` | `<!-- wp:ekwa/icon -->` | iconClass, size, color |
+| `.ekwa-phone-number` | `<!-- wp:ekwa/phone -->` | type, location, prefix, iconClass |
+| `.ekwa-phone-dd` | `<!-- wp:ekwa/phone-dropdown -->` | label, iconClass |
+| `.ekwa-address` | `<!-- wp:ekwa/address -->` | location, mode, iconClass |
+| `.ekwa-addr-dd` | `<!-- wp:ekwa/address-dropdown -->` | label, iconClass |
+| `.ekwa-working-hours` | `<!-- wp:ekwa/hours -->` | location, group, shortDays |
+| `.ekwa-copyright` | `<!-- wp:ekwa/copyright -->` | no attributes |
+| `.ekwa-social-icons` | `<!-- wp:ekwa/social -->` | iconSize, iconColor |
+| `.ekwa-map-wrapper` | `<!-- wp:ekwa/map -->` | embedCode, height |
+| `.ekwa-search-block` | `<!-- wp:ekwa/search -->` | iconSize, iconColor |
+| `<h1>`–`<h6>` | `<!-- wp:heading -->` | level, textAlign, fontSize, textColor |
+| `<p>` | `<!-- wp:paragraph -->` | align, textColor, fontSize |
+| `<figure><img>` / `.wp-block-image` | `<!-- wp:image -->` | id, sizeSlug |
+| `<ul>`, `<ol>` | `<!-- wp:list -->` | standard |
+| `<hr>` | `<!-- wp:separator -->` | standard |
+
+### Image Mapping from Manifest
+
+After importing images via Media Importer, read `wp-content/uploads/ekwa-media-manifest.json`. Match mockup image filenames to manifest entries to get attachment IDs and URLs.
+
 ```
-<!-- wp:site-logo {"width":157,"shouldSyncIcon":false} /-->
+Mockup:  <img src="images/hero/doctor-portrait.jpg" ...>
+Manifest: { "filename": "doctor-portrait.jpg", "id": 42, "url": "http://site.test/wp-content/uploads/2026/04/doctor-portrait.jpg" }
+Block:   <!-- wp:image {"id":42,"sizeSlug":"full"} -->
+         <figure class="wp-block-image size-full"><img src="http://site.test/wp-content/uploads/2026/04/doctor-portrait.jpg" alt="Dr. Smith" class="wp-image-42"/></figure>
+         <!-- /wp:image -->
 ```
 
-### Navigation
+For background images in `ekwa/section`:
 ```
-<!-- wp:navigation {"ref":4,"style":{"spacing":{"blockGap":"var:preset|spacing|lg"}},"fontSize":"base","layout":{"type":"flex","justifyContent":"right"}} /-->
+Mockup:  style="background-image: url(images/hero/hero-bg.jpg)"
+Manifest: { "filename": "hero-bg.jpg", "id": 15, "url": "http://site.test/wp-content/uploads/2026/04/hero-bg.jpg" }
+Block:   <!-- wp:ekwa/section {"bgImageUrl":"http://site.test/wp-content/uploads/2026/04/hero-bg.jpg","bgImageId":15,...} -->
 ```
+
+### Style Attribute → Block Attribute Mapping
+
+Inline styles in the mockup map to block `style` attributes using WordPress's preset syntax:
+
+| Mockup CSS | Block Attribute |
+|------------|----------------|
+| `padding: var(--wp--preset--spacing--lg)` | `"style":{"spacing":{"padding":{"top":"var:preset|spacing|lg",...}}}` |
+| `background-color: var(--wp--preset--color--primary)` | `"backgroundColor":"primary"` |
+| `color: var(--wp--preset--color--white)` | `"textColor":"white"` |
+| `font-size: var(--wp--preset--font-size--lg)` | `"fontSize":"lg"` |
+| `border-radius: 6px` | `"style":{"border":{"radius":"6px"}}` |
+| `box-shadow: var(--wp--preset--shadow--md)` | `"shadow":"var:preset|shadow|md"` |
+| `min-height: 85vh` | `"style":{"dimensions":{"minHeight":"85vh"}}` |
+| `gap: var(--wp--preset--spacing--lg)` | `"style":{"spacing":{"blockGap":"var:preset|spacing|lg"}}` |
+| `margin-top: var(--wp--preset--spacing--lg)` | `"style":{"spacing":{"margin":{"top":"var:preset|spacing|lg"}}}` |
+| `text-align: center` | `"textAlign":"center"` (headings) or `"align":"center"` (paragraphs) |
+
+### Example: Converting a Mockup Section to Blocks
+
+**Mockup HTML:**
+```html
+<section class="ekwa-section" style="background-image: url(images/hero.jpg); background-size: cover; min-height: 85vh;">
+  <div class="ekwa-section__overlay" style="background: #1a1a2e; opacity: 0.8;"></div>
+  <div class="ekwa-section__container" style="max-width: 900px; padding: 128px 16px; text-align: center;">
+    <h1 style="color: #fff; font-size: var(--wp--preset--font-size--hero);">Welcome</h1>
+    <p style="color: #e8ecf4; font-size: var(--wp--preset--font-size--md);">Subtext here.</p>
+    <div class="ekwa-button-group" style="display: flex; justify-content: center; gap: 16px; margin-top: 32px;">
+      <a class="ekwa-btn ekwa-btn--filled ekwa-btn--lg" href="/book/" style="background-color: #1a6ef5; color: #fff; border-radius: 6px;">Book Now</a>
+      <a class="ekwa-btn ekwa-btn--outline ekwa-btn--lg" href="/services/" style="color: #fff; border-radius: 6px;">Services</a>
+    </div>
+  </div>
+</section>
+```
+
+**Converted to WordPress blocks:**
+```html
+<!-- wp:ekwa/section {"bgImageUrl":"http://site.test/wp-content/uploads/2026/04/hero.jpg","bgImageId":15,"bgSize":"cover","overlayColor":"#1a1a2e","overlayOpacity":80,"style":{"dimensions":{"minHeight":"85vh"}}} -->
+  <!-- wp:ekwa/container {"maxWidth":"900px","style":{"spacing":{"padding":{"top":"var:preset|spacing|2-xl","bottom":"var:preset|spacing|2-xl","left":"var:preset|spacing|md","right":"var:preset|spacing|md"}}}} -->
+    <!-- wp:heading {"textAlign":"center","level":1,"textColor":"white","fontSize":"hero"} -->
+    <h1 class="wp-block-heading has-text-align-center has-white-color has-text-color has-hero-font-size">Welcome</h1>
+    <!-- /wp:heading -->
+    <!-- wp:paragraph {"align":"center","textColor":"surface","fontSize":"md"} -->
+    <p class="has-text-align-center has-surface-color has-text-color has-md-font-size">Subtext here.</p>
+    <!-- /wp:paragraph -->
+    <!-- wp:ekwa/button-group {"justifyContent":"center","style":{"spacing":{"blockGap":"var:preset|spacing|md","margin":{"top":"var:preset|spacing|lg"}}}} -->
+      <!-- wp:ekwa/button {"text":"Book Now","url":"/book/","variant":"filled","size":"lg","backgroundColor":"primary","textColor":"white","style":{"border":{"radius":"6px"}}} /-->
+      <!-- wp:ekwa/button {"text":"Services","url":"/services/","variant":"outline","size":"lg","textColor":"white","style":{"border":{"radius":"6px"}}} /-->
+    <!-- /wp:ekwa/button-group -->
+  <!-- /wp:ekwa/container -->
+<!-- /wp:ekwa/section -->
+```
+
+### Blocks NOT to Use (Replaced by Custom Blocks)
+
+| DO NOT use | Use instead |
+|-----------|-------------|
+| `core/group` (for layout) | `ekwa/section`, `ekwa/container`, `ekwa/flex` |
+| `core/columns` + `core/column` | `ekwa/grid` |
+| `core/buttons` + `core/button` | `ekwa/button-group` + `ekwa/button` |
+| `core/cover` | `ekwa/section` (with bgImageUrl + overlayColor) |
+
+### Core Blocks Still Used
+
+| Block | Usage |
+|-------|-------|
+| `core/heading` | `<h1>`–`<h6>` |
+| `core/paragraph` | `<p>` |
+| `core/image` | `<img>` / `<figure>` |
+| `core/list` | `<ul>`, `<ol>` |
+| `core/separator` | `<hr>` |
+| `core/spacer` | Vertical spacing |
+| `core/navigation` | Menu (needs ref ID) |
+| `core/site-logo` | Logo |
+| `core/site-title` | Site name |
+| `core/embed` | Video/iframe embeds |
+| `core/template-part` | FSE infrastructure |
+| `core/query` + sub-blocks | Blog/archive loops |
+
+### Navigation Setup
+
 The `ref` attribute must be the ID of an existing `wp_navigation` post.
 
 **IMPORTANT — No pages exist initially.** To set up navigation:
-1. Create a `wp_navigation` post with custom links using WP-CLI or the REST API:
+1. Create a `wp_navigation` post with custom links using WP-CLI:
    ```bash
-   wp post create --post_type=wp_navigation --post_title="Primary Menu" --post_status=publish --post_content='<!-- wp:navigation-link {"label":"Home","url":"/","kind":"custom","isTopLevelLink":true} /--><!-- wp:navigation-link {"label":"About Us","url":"/about-us/","kind":"custom","isTopLevelLink":true} /--><!-- wp:navigation-submenu {"label":"Services","url":"/services/","kind":"custom"} --><!-- wp:navigation-link {"label":"Cosmetic Dentistry","url":"/cosmetic-dentistry/","kind":"custom"} /--><!-- wp:navigation-link {"label":"Restorative Dentistry","url":"/restorative-dentistry/","kind":"custom"} /--><!-- wp:navigation-link {"label":"General Dentistry","url":"/general-dentistry/","kind":"custom"} /--><!-- /wp:navigation-submenu --><!-- wp:navigation-link {"label":"Contact Us","url":"/contact-us/","kind":"custom","isTopLevelLink":true} /-->'
+   wp post create --post_type=wp_navigation --post_title="Primary Menu" --post_status=publish --post_content='<!-- wp:navigation-link {"label":"Home","url":"/","kind":"custom","isTopLevelLink":true} /--><!-- wp:navigation-link {"label":"About Us","url":"/about-us/","kind":"custom","isTopLevelLink":true} /--><!-- wp:navigation-submenu {"label":"Services","url":"/services/","kind":"custom"} --><!-- wp:navigation-link {"label":"Cosmetic Dentistry","url":"/cosmetic-dentistry/","kind":"custom"} /--><!-- /wp:navigation-submenu --><!-- wp:navigation-link {"label":"Contact Us","url":"/contact-us/","kind":"custom","isTopLevelLink":true} /-->'
    ```
 2. Note the returned post ID
 3. Use that ID as the `ref` value in the navigation block
-4. Also assign the same menu to "Primary Menu" and "Mobile Menu" locations in Appearance > Menus for the inner-banner block's menu-name lookup to work
+4. Also assign the same menu to "Primary Menu" and "Mobile Menu" locations
 
-Suggested starter menu structure:
-- Home
-- About Us (submenu: Meet the Doctor, About Our Practice)
-- Services (submenu: based on the practice specialty)
-- Patient Info
-- Contact Us
+### Core Block Markup
 
-Full core block reference: https://developer.wordpress.org/block-editor/reference-guides/core-blocks/
-
-### Button
 ```
-<!-- wp:buttons -->
-<div class="wp-block-buttons">
-  <!-- wp:button -->
-  <div class="wp-block-button">
-    <a class="wp-block-button__link wp-element-button">Request an Appointment</a>
-  </div>
-  <!-- /wp:button -->
-</div>
-<!-- /wp:buttons -->
-```
-
-### Group
-```
-<!-- wp:group {"layout":{"type":"default"}} -->
-<div class="wp-block-group"></div>
-<!-- /wp:group -->
-```
-
-**With flex layout:**
-```
-<!-- wp:group {"layout":{"type":"flex","justifyContent":"space-between"}} -->
-<div class="wp-block-group"></div>
-<!-- /wp:group -->
-```
-
-**With background image:**
-```
-<!-- wp:group {"style":{"background":{"backgroundImage":{"url":"URL","id":ID,"source":"file","title":"filename"},"backgroundSize":"cover"}},"layout":{"type":"default"}} -->
-<div class="wp-block-group"></div>
-<!-- /wp:group -->
-```
-
-### Columns
-```
-<!-- wp:columns -->
-<div class="wp-block-columns">
-  <!-- wp:column -->
-  <div class="wp-block-column"></div>
-  <!-- /wp:column -->
-  <!-- wp:column -->
-  <div class="wp-block-column"></div>
-  <!-- /wp:column -->
-</div>
-<!-- /wp:columns -->
-```
-
-### Cover Block
-```
-<!-- wp:cover {"url":"IMAGE_URL","id":ATTACHMENT_ID,"dimRatio":50} -->
-<div class="wp-block-cover">
-  <span class="wp-block-cover__background has-background-dim"></span>
-  <img class="wp-block-cover__image-background wp-image-ID" src="URL" alt=""/>
-  <div class="wp-block-cover__inner-container">
-    <!-- inner blocks here -->
-  </div>
-</div>
-<!-- /wp:cover -->
-```
-
-### Image
-```
-<!-- wp:image {"id":42,"sizeSlug":"large","linkDestination":"none"} -->
-<figure class="wp-block-image size-large">
-  <img src="URL" alt="Alt text" class="wp-image-42"/>
-</figure>
+<!-- wp:site-logo {"width":157,"shouldSyncIcon":false} /-->
+<!-- wp:navigation {"ref":4,"style":{"spacing":{"blockGap":"var:preset|spacing|lg"}},"fontSize":"base"} /-->
+<!-- wp:image {"id":42,"sizeSlug":"full","linkDestination":"none"} -->
+<figure class="wp-block-image size-full"><img src="URL" alt="Alt text" class="wp-image-42"/></figure>
 <!-- /wp:image -->
-```
-
-### Heading
-```
-<!-- wp:heading {"level":2} -->
-<h2 class="wp-block-heading">Heading Text</h2>
+<!-- wp:heading {"level":2,"textColor":"foreground","fontSize":"2-xl"} -->
+<h2 class="wp-block-heading has-foreground-color has-text-color has-2-xl-font-size">Text</h2>
 <!-- /wp:heading -->
-```
-
-### Paragraph
-```
-<!-- wp:paragraph -->
-<p>Text content</p>
+<!-- wp:paragraph {"textColor":"foreground-light","fontSize":"base"} -->
+<p class="has-foreground-light-color has-text-color has-base-font-size">Text</p>
 <!-- /wp:paragraph -->
-```
-
-### Spacer
-```
 <!-- wp:spacer {"height":"var:preset|spacing|lg"} -->
 <div style="height:var(--wp--preset--spacing--lg)" aria-hidden="true" class="wp-block-spacer"></div>
 <!-- /wp:spacer -->
-```
-
-### Separator
-```
 <!-- wp:separator -->
 <hr class="wp-block-separator has-alpha-channel-opacity"/>
 <!-- /wp:separator -->
@@ -719,16 +815,98 @@ The child theme's `theme.json` can override:
 
 1. **DO NOT modify** `parts/mobile-header.html` or `parts/mobile-footer.html` — they are pre-built
 2. **DO NOT use raw HTML** — all layouts must use WordPress block markup
-3. **Always use attachment IDs** when referencing images (not just URLs)
-4. **Use theme.json CSS variables** for colors and spacing (e.g., `var:preset|color|primary`, `var:preset|spacing|lg`)
-5. **Test responsiveness** — the parent theme uses fluid typography with `clamp()`
+3. **NEVER use the Custom HTML block** (`<!-- wp:html -->`) — this is strictly forbidden
+4. **Always use attachment IDs** when referencing images (not just URLs)
+5. **Use theme.json CSS variables** for colors and spacing (e.g., `var:preset|color|primary`, `var:preset|spacing|lg`)
 6. **Font Awesome 6.5.1** is available globally — use `<i class="fa-solid fa-xxx">` anywhere
 7. **The navigation block needs a `ref` ID** — create the wp_navigation post first, then use its ID
 8. **Patterns are preferred** over putting everything directly in template files — keeps templates clean
-9. **Create ALL templates** — front-page.html, page.html, index.html, single.html, archive.html, 404.html, search.html
+9. **Only create front-page.html, header.html, footer.html, and patterns** — other templates will be built later
 10. **Parent theme patterns are reference only** — create fresh patterns in the child theme's `patterns/` directory
 11. **No pages exist initially** — use custom links in navigation until pages are created
-12. **Medical website aesthetic** — design must be clean, professional, trustworthy, and patient-focused
-13. **Contact page** — skip for now, will be done later
-14. **Analyze screenshots** — if screenshots exist in `instructions/screenshots/`, use them as design inspiration (layout, color usage, spacing, typography feel)
-15. **Match mockups** — if HTML mockups exist in `instructions/mockup-html/`, the rendered output of your block markup should visually match the mockup design. The code itself must be block markup, not raw HTML
+12. **Use custom layout blocks NOT core layout blocks** — `ekwa/section` NOT `core/group`, `ekwa/grid` NOT `core/columns`, `ekwa/button` NOT `core/button`, `ekwa/flex` NOT `core/group` with flex. See "Mockup HTML → WordPress Block Conversion" section
+13. **Convert mockups by CSS class** — mockup `class="ekwa-section"` → `ekwa/section` block, `class="ekwa-flex"` → `ekwa/flex` block, `class="ekwa-btn"` → `ekwa/button` block, etc. The classes are the exact classes WordPress outputs
+14. **Map images via manifest** — match mockup image filenames to entries in `wp-content/uploads/ekwa-media-manifest.json` to get attachment IDs and URLs
+15. **Data blocks (phone, address, hours, etc.) are dynamic** — their HTML in the mockup is for visual reference. In WordPress, just use the block with attributes (e.g. `<!-- wp:ekwa/phone {"type":"new"} /-->`). The PHP render callback generates the matching HTML from theme settings
+16. **Clear cached database templates after rebuilding** — WordPress saves template/pattern overrides in the database (`wp_template` and `wp_template_part` post types). These database versions take priority over file-based templates. After creating or rebuilding templates/patterns, you MUST delete any stale database copies so WordPress uses the fresh file-based versions. Run:
+    ```bash
+    wp post list --post_type=wp_template --post_status=any --fields=ID,post_name --format=table
+    wp post list --post_type=wp_template_part --post_status=any --fields=ID,post_name --format=table
+    ```
+    Then delete any that belong to this theme:
+    ```bash
+    wp post delete <ID> --force
+    ```
+    **Symptoms of stale database templates:** patterns showing as "pattern placeholder" blocks, old content appearing even though files were updated, template changes not taking effect on the frontend or in the Site Editor.
+17. **After every template/pattern file change, flush database copies** — even a single file edit can be overridden by a database version. Always check and clear after making changes.
+
+---
+
+## Troubleshooting: "Pattern Placeholder" Issue
+
+If patterns render as empty placeholder blocks instead of showing their content:
+
+1. **Check for database-cached templates** — this is the #1 cause:
+   ```bash
+   wp post list --post_type=wp_template --post_status=any --format=table
+   wp post list --post_type=wp_template_part --post_status=any --format=table
+   ```
+   Delete any entries that override your file-based templates:
+   ```bash
+   wp post delete <ID> --force
+   ```
+
+2. **Verify pattern slug consistency** — the slug in the pattern file header (`Slug: ekwa/pattern-name`) must exactly match the slug referenced in template files (`<!-- wp:pattern {"slug":"ekwa/pattern-name"} /-->`). WordPress uses forward slashes (`ekwa/hero`), not hyphens (`ekwa-hero`).
+
+3. **Verify pattern category is registered** — `ekwa-patterns` category must be registered in `functions.php` via `register_block_pattern_category()`. The parent theme already does this.
+
+4. **Check pattern file PHP header** — every pattern file must start with the PHP comment block:
+   ```php
+   <?php
+   /**
+    * Title: Pattern Name
+    * Slug: ekwa/pattern-name
+    * Categories: ekwa-patterns
+    */
+   ?>
+   ```
+
+5. **Clear WordPress cache** — flush object cache and transients:
+   ```bash
+   wp cache flush
+   wp transient delete --all
+   ```
+
+---
+
+## Mockup HTML Guidelines
+
+Mockups are generated using the parent theme's `mockup-instructions.md` file. They use the **exact same HTML patterns and CSS classes** as the WordPress block output, making conversion 1:1.
+
+### Key Rules
+1. **One `<section class="ekwa-section">` = one pattern** — each front-page section in the mockup becomes one pattern file
+2. **The mockup uses `ekwa-*` CSS classes** — these are the actual WordPress block output classes. Convert by class name match (see conversion map above)
+3. **Data blocks (phone, address, hours, social, copyright, map, search) use exact WordPress output HTML** — in the mockup they show real data for visual reference. In WordPress, just place the block with the right attributes — PHP renders the same HTML from theme settings
+4. **Images in the mockup must be imported first** — use Media Importer, then read the manifest to get attachment IDs. Match by filename
+5. **CSS variables in the mockup (`--wp--preset--*`) are the same variables WordPress uses** — map them directly to block attributes using `var:preset|*` syntax
+
+### Conversion Workflow
+1. Read the mockup HTML file
+2. Read `wp-content/uploads/ekwa-media-manifest.json` for image IDs
+3. Identify each `<section class="ekwa-section">` as a pattern boundary
+4. Convert each element by matching its CSS class to the block conversion map
+5. Replace mockup image `src` with manifest URLs and add `id` attributes
+6. Data blocks (`.ekwa-phone-number`, `.ekwa-address`, `.ekwa-working-hours`, etc.) → replace the entire HTML with the corresponding `<!-- wp:ekwa/phone -->`, `<!-- wp:ekwa/address -->`, `<!-- wp:ekwa/hours -->` block tag with appropriate attributes
+7. Write each section as a pattern file, then reference from templates
+
+### File Organization
+```
+instructions/mockup-html/
+├── index.html           # Full homepage mockup (header + sections + footer)
+├── css/
+│   └── style.css        # Styles (includes all ekwa block CSS + custom styles)
+├── js/
+│   └── script.js        # Optional mockup-specific interactions
+└── images/
+    └── *.jpg             # Actual images (will be imported via Media Importer)
+```

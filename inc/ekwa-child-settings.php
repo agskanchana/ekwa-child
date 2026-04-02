@@ -36,13 +36,6 @@ function ekwa_child_importer_enqueue( $hook ) {
 		array(),
 		wp_get_theme()->get( 'Version' )
 	);
-	wp_enqueue_script(
-		'ekwa-child-admin-js',
-		get_stylesheet_directory_uri() . '/assets/js/ekwa-child-admin.js',
-		array( 'jquery' ),
-		wp_get_theme()->get( 'Version' ),
-		true
-	);
 }
 add_action( 'admin_enqueue_scripts', 'ekwa_child_importer_enqueue' );
 
@@ -50,50 +43,102 @@ add_action( 'admin_enqueue_scripts', 'ekwa_child_importer_enqueue' );
  * Handle form submissions on admin_init.
  */
 function ekwa_child_handle_importer_actions() {
-	// ── ZIP Import ──────────────────────────────────────────────
-	if ( isset( $_POST['ekwa_import_zip_nonce'] ) ) {
-		if ( ! wp_verify_nonce( $_POST['ekwa_import_zip_nonce'], 'ekwa_import_zip' ) ) {
+
+	// ── Scan instructions/images/ folder ────────────────────────
+	if ( isset( $_POST['ekwa_scan_images_nonce'] ) ) {
+		if ( ! wp_verify_nonce( $_POST['ekwa_scan_images_nonce'], 'ekwa_scan_images' ) ) {
 			return;
 		}
 		if ( ! current_user_can( 'manage_options' ) ) {
 			return;
 		}
 
-		if ( empty( $_FILES['ekwa_zip_file']['tmp_name'] ) ) {
-			add_settings_error( 'ekwa_importer', 'no_file', __( 'Please select a ZIP file.', 'ekwa-child' ), 'error' );
-			return;
-		}
-
-		$file  = $_FILES['ekwa_zip_file'];
-		$ftype = wp_check_filetype( $file['name'] );
-
-		if ( 'application/zip' !== $ftype['type'] && 'application/x-zip-compressed' !== $ftype['type'] ) {
-			add_settings_error( 'ekwa_importer', 'bad_type', __( 'File must be a .zip archive.', 'ekwa-child' ), 'error' );
-			return;
-		}
-
-		$batch_label = sanitize_text_field( $_POST['ekwa_batch_label'] ?? '' );
-
-		set_time_limit( 0 ); // Large ZIPs may take a while.
-
-		$importer = new Ekwa_Media_Importer();
-		$result   = $importer->import_zip( $file['tmp_name'], $batch_label );
+		set_time_limit( 0 );
+		$importer   = new Ekwa_Media_Importer();
+		$images_dir = get_stylesheet_directory() . '/instructions/images';
+		$result     = $importer->import_from_directory( $images_dir, 'images' );
 
 		if ( ! empty( $result['errors'] ) ) {
 			foreach ( $result['errors'] as $err ) {
-				add_settings_error( 'ekwa_importer', 'import_err', $err, 'error' );
+				add_settings_error( 'ekwa_importer', 'img_err', $err, 'error' );
 			}
 		}
 
 		$msg = sprintf(
-			__( 'Import complete: %d imported, %d skipped (duplicates).', 'ekwa-child' ),
+			__( 'Images import: %d imported, %d skipped (duplicates).', 'ekwa-child' ),
 			$result['imported'],
 			$result['skipped']
 		);
-		add_settings_error( 'ekwa_importer', 'import_ok', $msg, 'updated' );
+		add_settings_error( 'ekwa_importer', 'img_ok', $msg, 'updated' );
 	}
 
-	// ── Regenerate Manifest (imported only) ─────────────────────
+	// ── Scan instructions/videos/ folder ────────────────────────
+	if ( isset( $_POST['ekwa_scan_videos_nonce'] ) ) {
+		if ( ! wp_verify_nonce( $_POST['ekwa_scan_videos_nonce'], 'ekwa_scan_videos' ) ) {
+			return;
+		}
+		if ( ! current_user_can( 'manage_options' ) ) {
+			return;
+		}
+
+		set_time_limit( 0 );
+		$importer   = new Ekwa_Media_Importer();
+		$videos_dir = get_stylesheet_directory() . '/instructions/videos';
+		$result     = $importer->import_from_directory( $videos_dir, 'videos' );
+
+		if ( ! empty( $result['errors'] ) ) {
+			foreach ( $result['errors'] as $err ) {
+				add_settings_error( 'ekwa_importer', 'vid_err', $err, 'error' );
+			}
+		}
+
+		$msg = sprintf(
+			__( 'Videos import: %d imported, %d skipped (duplicates).', 'ekwa-child' ),
+			$result['imported'],
+			$result['skipped']
+		);
+		add_settings_error( 'ekwa_importer', 'vid_ok', $msg, 'updated' );
+	}
+
+	// ── Scan both folders at once ───────────────────────────────
+	if ( isset( $_POST['ekwa_scan_all_folders_nonce'] ) ) {
+		if ( ! wp_verify_nonce( $_POST['ekwa_scan_all_folders_nonce'], 'ekwa_scan_all_folders' ) ) {
+			return;
+		}
+		if ( ! current_user_can( 'manage_options' ) ) {
+			return;
+		}
+
+		set_time_limit( 0 );
+		$importer   = new Ekwa_Media_Importer();
+		$base       = get_stylesheet_directory() . '/instructions';
+		$total_imp  = 0;
+		$total_skip = 0;
+		$all_errors = array();
+
+		foreach ( array( 'images', 'videos' ) as $folder ) {
+			$dir = $base . '/' . $folder;
+			if ( is_dir( $dir ) ) {
+				$r = $importer->import_from_directory( $dir, $folder );
+				$total_imp  += $r['imported'];
+				$total_skip += $r['skipped'];
+				$all_errors  = array_merge( $all_errors, $r['errors'] );
+			}
+		}
+
+		foreach ( $all_errors as $err ) {
+			add_settings_error( 'ekwa_importer', 'scan_err', $err, 'error' );
+		}
+
+		$msg = sprintf(
+			__( 'Folder scan complete: %d imported, %d skipped (duplicates).', 'ekwa-child' ),
+			$total_imp,
+			$total_skip
+		);
+		add_settings_error( 'ekwa_importer', 'scan_ok', $msg, 'updated' );
+	}
+
+	// ── Regenerate Manifest ─────────────────────────────────────
 	if ( isset( $_POST['ekwa_regenerate_nonce'] ) ) {
 		if ( ! wp_verify_nonce( $_POST['ekwa_regenerate_nonce'], 'ekwa_regenerate_manifest' ) ) {
 			return;
@@ -120,60 +165,116 @@ function ekwa_child_handle_importer_actions() {
 		$importer = new Ekwa_Media_Importer();
 		$importer->generate_manifest( true );
 
-		add_settings_error( 'ekwa_importer', 'scan_ok', __( 'Manifest regenerated with ALL media library images and videos.', 'ekwa-child' ), 'updated' );
+		add_settings_error( 'ekwa_importer', 'scanall_ok', __( 'Manifest regenerated with ALL media library images and videos.', 'ekwa-child' ), 'updated' );
 	}
 }
 add_action( 'admin_init', 'ekwa_child_handle_importer_actions' );
 
 /**
+ * Count files in a directory (recursively), filtered to media types only.
+ */
+function ekwa_child_count_media_files( $dir ) {
+	if ( ! is_dir( $dir ) ) {
+		return 0;
+	}
+	$count = 0;
+	$items = new RecursiveIteratorIterator(
+		new RecursiveDirectoryIterator( $dir, RecursiveDirectoryIterator::SKIP_DOTS ),
+		RecursiveIteratorIterator::LEAVES_ONLY
+	);
+	$allowed = array( 'jpg', 'jpeg', 'png', 'webp', 'gif', 'svg', 'mp4', 'webm' );
+	foreach ( $items as $item ) {
+		if ( $item->isFile() && in_array( strtolower( $item->getExtension() ), $allowed, true ) ) {
+			$count++;
+		}
+	}
+	return $count;
+}
+
+/**
+ * List subfolders in a directory.
+ */
+function ekwa_child_list_subfolders( $dir ) {
+	if ( ! is_dir( $dir ) ) {
+		return array();
+	}
+	$folders = array();
+	foreach ( new DirectoryIterator( $dir ) as $item ) {
+		if ( $item->isDir() && ! $item->isDot() ) {
+			$folders[] = $item->getFilename();
+		}
+	}
+	sort( $folders );
+	return $folders;
+}
+
+/**
  * Render the importer admin page.
  */
 function ekwa_child_render_importer_page() {
-	$importer      = new Ekwa_Media_Importer();
-	$manifest_path = $importer->get_manifest_path();
+	$importer        = new Ekwa_Media_Importer();
+	$manifest_path   = $importer->get_manifest_path();
 	$manifest_exists = file_exists( $manifest_path );
-	$max_upload    = size_format( wp_max_upload_size() );
+	$child_dir       = get_stylesheet_directory();
+	$images_dir      = $child_dir . '/instructions/images';
+	$videos_dir      = $child_dir . '/instructions/videos';
+	$images_count    = ekwa_child_count_media_files( $images_dir );
+	$videos_count    = ekwa_child_count_media_files( $videos_dir );
+	$images_folders  = ekwa_child_list_subfolders( $images_dir );
+	$videos_folders  = ekwa_child_list_subfolders( $videos_dir );
 	?>
 	<div class="wrap ekwa-importer-wrap">
 		<h1><?php esc_html_e( 'Media Importer', 'ekwa-child' ); ?></h1>
 		<?php settings_errors( 'ekwa_importer' ); ?>
 
-		<!-- ZIP Upload -->
+		<!-- Folder Scan (primary method) -->
 		<div class="ekwa-importer-section">
-			<h2><?php esc_html_e( 'Import Media from ZIP', 'ekwa-child' ); ?></h2>
+			<h2><?php esc_html_e( 'Import from Instructions Folders', 'ekwa-child' ); ?></h2>
 			<p class="description">
-				<?php
-				printf(
-					esc_html__( 'Upload a ZIP file containing images and videos. Max upload size: %s. Supported formats: JPG, PNG, WebP, GIF, SVG, MP4, WebM.', 'ekwa-child' ),
-					$max_upload
-				);
-				?>
-			</p>
-			<p class="description">
-				<?php esc_html_e( 'Tip: Organize files in folders inside the ZIP (e.g., /hero/, /services/, /team/) — folder names become categories in the manifest.', 'ekwa-child' ); ?>
+				<?php esc_html_e( 'Place images and videos inside the child theme\'s instructions/ folder. Subfolders become categories in the manifest.', 'ekwa-child' ); ?>
 			</p>
 
-			<form method="post" enctype="multipart/form-data">
-				<?php wp_nonce_field( 'ekwa_import_zip', 'ekwa_import_zip_nonce' ); ?>
-				<table class="form-table">
-					<tr>
-						<th><label for="ekwa_zip_file"><?php esc_html_e( 'ZIP File', 'ekwa-child' ); ?></label></th>
-						<td>
-							<input type="file" name="ekwa_zip_file" id="ekwa_zip_file" accept=".zip" required />
-						</td>
-					</tr>
-					<tr>
-						<th><label for="ekwa_batch_label"><?php esc_html_e( 'Batch Label', 'ekwa-child' ); ?></label></th>
-						<td>
-							<input type="text" name="ekwa_batch_label" id="ekwa_batch_label"
-								   placeholder="<?php esc_attr_e( 'e.g., Office Photos', 'ekwa-child' ); ?>"
-								   class="regular-text" />
-							<p class="description"><?php esc_html_e( 'Optional label to identify this batch of imports.', 'ekwa-child' ); ?></p>
-						</td>
-					</tr>
-				</table>
-				<?php submit_button( __( 'Import Media', 'ekwa-child' ), 'primary', 'submit', true ); ?>
-			</form>
+			<table class="form-table">
+				<tr>
+					<th><?php esc_html_e( 'Images Folder', 'ekwa-child' ); ?></th>
+					<td>
+						<code>instructions/images/</code>
+						&mdash; <strong><?php echo (int) $images_count; ?></strong> <?php esc_html_e( 'media files found', 'ekwa-child' ); ?>
+						<?php if ( $images_folders ) : ?>
+							<br><small><?php esc_html_e( 'Subfolders:', 'ekwa-child' ); ?> <?php echo esc_html( implode( ', ', $images_folders ) ); ?></small>
+						<?php endif; ?>
+					</td>
+				</tr>
+				<tr>
+					<th><?php esc_html_e( 'Videos Folder', 'ekwa-child' ); ?></th>
+					<td>
+						<code>instructions/videos/</code>
+						&mdash; <strong><?php echo (int) $videos_count; ?></strong> <?php esc_html_e( 'media files found', 'ekwa-child' ); ?>
+						<?php if ( $videos_folders ) : ?>
+							<br><small><?php esc_html_e( 'Subfolders:', 'ekwa-child' ); ?> <?php echo esc_html( implode( ', ', $videos_folders ) ); ?></small>
+						<?php endif; ?>
+					</td>
+				</tr>
+			</table>
+
+			<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px;">
+				<form method="post">
+					<?php wp_nonce_field( 'ekwa_scan_all_folders', 'ekwa_scan_all_folders_nonce' ); ?>
+					<?php submit_button( __( 'Import All (Images + Videos)', 'ekwa-child' ), 'primary', 'submit', false ); ?>
+				</form>
+				<form method="post">
+					<?php wp_nonce_field( 'ekwa_scan_images', 'ekwa_scan_images_nonce' ); ?>
+					<?php submit_button( __( 'Import Images Only', 'ekwa-child' ), 'secondary', 'submit', false ); ?>
+				</form>
+				<form method="post">
+					<?php wp_nonce_field( 'ekwa_scan_videos', 'ekwa_scan_videos_nonce' ); ?>
+					<?php submit_button( __( 'Import Videos Only', 'ekwa-child' ), 'secondary', 'submit', false ); ?>
+				</form>
+			</div>
+
+			<p class="description" style="margin-top:10px;">
+				<?php esc_html_e( 'Duplicates are automatically skipped. You can add more files and click import again — only new files will be imported.', 'ekwa-child' ); ?>
+			</p>
 		</div>
 
 		<!-- Manifest Info -->
@@ -201,7 +302,7 @@ function ekwa_child_render_importer_page() {
 					</tr>
 					<tr>
 						<th><?php esc_html_e( 'Total Media', 'ekwa-child' ); ?></th>
-						<td><strong><?php echo (int) $total; ?></strong> items</td>
+						<td><strong><?php echo (int) $total; ?></strong> <?php esc_html_e( 'items', 'ekwa-child' ); ?></td>
 					</tr>
 					<?php if ( ! empty( $manifest_data['batches'] ) ) : ?>
 					<tr>
@@ -218,7 +319,7 @@ function ekwa_child_render_importer_page() {
 				</table>
 
 				<?php if ( ! empty( $manifest_data['media'] ) ) : ?>
-				<h3><?php esc_html_e( 'Preview (first 5)', 'ekwa-child' ); ?></h3>
+				<h3><?php esc_html_e( 'Preview (first 10)', 'ekwa-child' ); ?></h3>
 				<table class="widefat striped">
 					<thead>
 						<tr>
@@ -230,11 +331,11 @@ function ekwa_child_render_importer_page() {
 						</tr>
 					</thead>
 					<tbody>
-						<?php foreach ( array_slice( $manifest_data['media'], 0, 5 ) as $item ) : ?>
+						<?php foreach ( array_slice( $manifest_data['media'], 0, 10 ) as $item ) : ?>
 						<tr>
 							<td><?php echo (int) $item['id']; ?></td>
 							<td>
-								<?php if ( str_starts_with( $item['mime_type'], 'image/' ) ) : ?>
+								<?php if ( isset( $item['mime_type'] ) && str_starts_with( $item['mime_type'], 'image/' ) ) : ?>
 									<img src="<?php echo esc_url( $item['sizes']['thumbnail']['url'] ?? $item['url'] ); ?>" width="60" height="60" style="object-fit:cover;border-radius:4px;" />
 								<?php else : ?>
 									<span class="dashicons dashicons-video-alt3" style="font-size:32px;"></span>
@@ -250,16 +351,16 @@ function ekwa_child_render_importer_page() {
 				<?php endif; ?>
 
 				<div style="display:flex;gap:10px;margin-top:15px;">
-				<form method="post">
-					<?php wp_nonce_field( 'ekwa_regenerate_manifest', 'ekwa_regenerate_nonce' ); ?>
-					<?php submit_button( __( 'Regenerate Manifest (Imported Only)', 'ekwa-child' ), 'secondary', 'submit', false ); ?>
-				</form>
-				<form method="post">
-					<?php wp_nonce_field( 'ekwa_scan_all_media', 'ekwa_scan_all_nonce' ); ?>
-					<?php submit_button( __( 'Scan All Media Library', 'ekwa-child' ), 'secondary', 'submit', false ); ?>
-					<p class="description"><?php esc_html_e( 'Includes ALL images/videos in the media library, not just ZIP imports.', 'ekwa-child' ); ?></p>
-				</form>
-			</div>
+					<form method="post">
+						<?php wp_nonce_field( 'ekwa_regenerate_manifest', 'ekwa_regenerate_nonce' ); ?>
+						<?php submit_button( __( 'Regenerate Manifest (Imported Only)', 'ekwa-child' ), 'secondary', 'submit', false ); ?>
+					</form>
+					<form method="post">
+						<?php wp_nonce_field( 'ekwa_scan_all_media', 'ekwa_scan_all_nonce' ); ?>
+						<?php submit_button( __( 'Scan All Media Library', 'ekwa-child' ), 'secondary', 'submit', false ); ?>
+						<p class="description"><?php esc_html_e( 'Includes ALL images/videos in the media library, not just folder imports.', 'ekwa-child' ); ?></p>
+					</form>
+				</div>
 			<?php else : ?>
 				<p><?php esc_html_e( 'No manifest file exists yet. Import media to generate one.', 'ekwa-child' ); ?></p>
 			<?php endif; ?>

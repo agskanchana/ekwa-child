@@ -31,32 +31,25 @@ class Ekwa_Media_Importer {
 	}
 
 	/**
-	 * Import all media from a ZIP file.
+	 * Import all media from a directory (e.g., instructions/images/).
 	 *
-	 * @param string $zip_path    Absolute path to the ZIP file.
+	 * Scans the directory recursively. Top-level subfolders become the
+	 * "folder" category in the manifest (hero/, services/, team/, etc.).
+	 * Files are copied into the WP media library; originals are NOT deleted.
+	 *
+	 * @param string $dir_path    Absolute path to the directory to scan.
 	 * @param string $batch_label Human-readable batch label.
 	 * @return array { imported: int, skipped: int, errors: string[] }
 	 */
-	public function import_zip( $zip_path, $batch_label = '' ) {
+	public function import_from_directory( $dir_path, $batch_label = '' ) {
 		$result = array( 'imported' => 0, 'skipped' => 0, 'errors' => array() );
 
-		if ( ! class_exists( 'ZipArchive' ) ) {
-			$result['errors'][] = 'ZipArchive PHP extension is not available.';
+		$dir_path = rtrim( str_replace( '\\', '/', $dir_path ), '/' );
+
+		if ( ! is_dir( $dir_path ) ) {
+			$result['errors'][] = 'Directory does not exist: ' . $dir_path;
 			return $result;
 		}
-
-		$zip = new ZipArchive();
-		if ( true !== $zip->open( $zip_path ) ) {
-			$result['errors'][] = 'Could not open ZIP file.';
-			return $result;
-		}
-
-		// Extract to a temp directory.
-		$upload_dir = wp_upload_dir();
-		$tmp_dir    = $upload_dir['basedir'] . '/ekwa-tmp-' . uniqid();
-		wp_mkdir_p( $tmp_dir );
-		$zip->extractTo( $tmp_dir );
-		$zip->close();
 
 		// Require media functions.
 		if ( ! function_exists( 'media_handle_sideload' ) ) {
@@ -66,12 +59,12 @@ class Ekwa_Media_Importer {
 		}
 
 		$hashes = get_option( 'ekwa_imported_hashes', array() );
-		$files  = $this->scan_directory( $tmp_dir );
+		$files  = $this->scan_directory( $dir_path );
 
 		foreach ( $files as $file_path ) {
 			$mime = wp_check_filetype( $file_path );
 			if ( empty( $mime['type'] ) || ! in_array( $mime['type'], self::ALLOWED_TYPES, true ) ) {
-				continue; // Skip non-media files.
+				continue; // Skip non-media files (CSS, JS, HTML, etc.).
 			}
 
 			// Duplicate check via SHA-256.
@@ -81,8 +74,8 @@ class Ekwa_Media_Importer {
 				continue;
 			}
 
-			// Determine folder from path relative to tmp_dir.
-			$relative = str_replace( $tmp_dir . '/', '', str_replace( '\\', '/', $file_path ) );
+			// Determine folder from path relative to the scanned directory.
+			$relative = str_replace( $dir_path . '/', '', str_replace( '\\', '/', $file_path ) );
 			$parts    = explode( '/', $relative );
 			$folder   = ( count( $parts ) > 1 ) ? sanitize_title( $parts[0] ) : '';
 
@@ -98,11 +91,43 @@ class Ekwa_Media_Importer {
 
 		update_option( 'ekwa_imported_hashes', $hashes );
 
-		// Clean up temp directory.
-		$this->remove_directory( $tmp_dir );
-
 		// Regenerate manifest.
 		$this->generate_manifest();
+
+		return $result;
+	}
+
+	/**
+	 * Import all media from a ZIP file.
+	 *
+	 * @param string $zip_path    Absolute path to the ZIP file.
+	 * @param string $batch_label Human-readable batch label.
+	 * @return array { imported: int, skipped: int, errors: string[] }
+	 */
+	public function import_zip( $zip_path, $batch_label = '' ) {
+		$result = array( 'imported' => 0, 'skipped' => 0, 'errors' => array() );
+
+		if ( ! class_exists( 'ZipArchive' ) ) {
+			$result['errors'][] = 'ZipArchive PHP extension is not available. Use "Scan Folders" instead.';
+			return $result;
+		}
+
+		$zip = new ZipArchive();
+		if ( true !== $zip->open( $zip_path ) ) {
+			$result['errors'][] = 'Could not open ZIP file.';
+			return $result;
+		}
+
+		$upload_dir = wp_upload_dir();
+		$tmp_dir    = $upload_dir['basedir'] . '/ekwa-tmp-' . uniqid();
+		wp_mkdir_p( $tmp_dir );
+		$zip->extractTo( $tmp_dir );
+		$zip->close();
+
+		$result = $this->import_from_directory( $tmp_dir, $batch_label );
+
+		// Clean up temp directory.
+		$this->remove_directory( $tmp_dir );
 
 		return $result;
 	}

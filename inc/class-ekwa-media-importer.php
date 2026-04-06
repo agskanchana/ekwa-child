@@ -31,7 +31,7 @@ class Ekwa_Media_Importer {
 	}
 
 	/**
-	 * Import all media from a directory (e.g., instructions/images/).
+	 * Import all media from a directory (e.g., media/images/).
 	 *
 	 * Scans the directory recursively. Top-level subfolders become the
 	 * "folder" category in the manifest (hero/, services/, team/, etc.).

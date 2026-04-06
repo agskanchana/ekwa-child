@@ -44,7 +44,7 @@ add_action( 'admin_enqueue_scripts', 'ekwa_child_importer_enqueue' );
  */
 function ekwa_child_handle_importer_actions() {
 
-	// ── Scan instructions/images/ folder ────────────────────────
+	// ── Scan media/images/ folder ───────────────────────────────
 	if ( isset( $_POST['ekwa_scan_images_nonce'] ) ) {
 		if ( ! wp_verify_nonce( $_POST['ekwa_scan_images_nonce'], 'ekwa_scan_images' ) ) {
 			return;
@@ -55,7 +55,7 @@ function ekwa_child_handle_importer_actions() {
 
 		set_time_limit( 0 );
 		$importer   = new Ekwa_Media_Importer();
-		$images_dir = get_stylesheet_directory() . '/instructions/images';
+		$images_dir = get_stylesheet_directory() . '/media/images';
 		$result     = $importer->import_from_directory( $images_dir, 'images' );
 
 		if ( ! empty( $result['errors'] ) ) {
@@ -72,7 +72,7 @@ function ekwa_child_handle_importer_actions() {
 		add_settings_error( 'ekwa_importer', 'img_ok', $msg, 'updated' );
 	}
 
-	// ── Scan instructions/videos/ folder ────────────────────────
+	// ── Scan media/videos/ folder ───────────────────────────────
 	if ( isset( $_POST['ekwa_scan_videos_nonce'] ) ) {
 		if ( ! wp_verify_nonce( $_POST['ekwa_scan_videos_nonce'], 'ekwa_scan_videos' ) ) {
 			return;
@@ -83,7 +83,7 @@ function ekwa_child_handle_importer_actions() {
 
 		set_time_limit( 0 );
 		$importer   = new Ekwa_Media_Importer();
-		$videos_dir = get_stylesheet_directory() . '/instructions/videos';
+		$videos_dir = get_stylesheet_directory() . '/media/videos';
 		$result     = $importer->import_from_directory( $videos_dir, 'videos' );
 
 		if ( ! empty( $result['errors'] ) ) {
@@ -111,7 +111,7 @@ function ekwa_child_handle_importer_actions() {
 
 		set_time_limit( 0 );
 		$importer   = new Ekwa_Media_Importer();
-		$base       = get_stylesheet_directory() . '/instructions';
+		$base       = get_stylesheet_directory() . '/media';
 		$total_imp  = 0;
 		$total_skip = 0;
 		$all_errors = array();
@@ -216,8 +216,8 @@ function ekwa_child_render_importer_page() {
 	$manifest_path   = $importer->get_manifest_path();
 	$manifest_exists = file_exists( $manifest_path );
 	$child_dir       = get_stylesheet_directory();
-	$images_dir      = $child_dir . '/instructions/images';
-	$videos_dir      = $child_dir . '/instructions/videos';
+	$images_dir      = $child_dir . '/media/images';
+	$videos_dir      = $child_dir . '/media/videos';
 	$images_count    = ekwa_child_count_media_files( $images_dir );
 	$videos_count    = ekwa_child_count_media_files( $videos_dir );
 	$images_folders  = ekwa_child_list_subfolders( $images_dir );
@@ -231,14 +231,14 @@ function ekwa_child_render_importer_page() {
 		<div class="ekwa-importer-section">
 			<h2><?php esc_html_e( 'Import from Instructions Folders', 'ekwa-child' ); ?></h2>
 			<p class="description">
-				<?php esc_html_e( 'Place images and videos inside the child theme\'s instructions/ folder. Subfolders become categories in the manifest.', 'ekwa-child' ); ?>
+				<?php esc_html_e( 'Place images and videos inside the child theme\'s media/ folder. Subfolders become categories in the manifest.', 'ekwa-child' ); ?>
 			</p>
 
 			<table class="form-table">
 				<tr>
 					<th><?php esc_html_e( 'Images Folder', 'ekwa-child' ); ?></th>
 					<td>
-						<code>instructions/images/</code>
+						<code>media/images/</code>
 						&mdash; <strong><?php echo (int) $images_count; ?></strong> <?php esc_html_e( 'media files found', 'ekwa-child' ); ?>
 						<?php if ( $images_folders ) : ?>
 							<br><small><?php esc_html_e( 'Subfolders:', 'ekwa-child' ); ?> <?php echo esc_html( implode( ', ', $images_folders ) ); ?></small>
@@ -248,7 +248,7 @@ function ekwa_child_render_importer_page() {
 				<tr>
 					<th><?php esc_html_e( 'Videos Folder', 'ekwa-child' ); ?></th>
 					<td>
-						<code>instructions/videos/</code>
+						<code>media/videos/</code>
 						&mdash; <strong><?php echo (int) $videos_count; ?></strong> <?php esc_html_e( 'media files found', 'ekwa-child' ); ?>
 						<?php if ( $videos_folders ) : ?>
 							<br><small><?php esc_html_e( 'Subfolders:', 'ekwa-child' ); ?> <?php echo esc_html( implode( ', ', $videos_folders ) ); ?></small>

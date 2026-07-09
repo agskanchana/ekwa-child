@@ -20,15 +20,18 @@ if ( ! defined( 'ABSPATH' ) ) {
  * "Inline child theme CSS"); when that option is on it dequeues this handle and
  * prints the CSS inline (see inc/ekwa-inline-child.php). No change is needed here.
  */
+/**
+ * Enqueue parent and child styles.
+ */
 function ekwa_child_enqueue_styles() {
-
 	wp_enqueue_style(
 		'ekwa-child-style',
 		get_stylesheet_uri(),
-		array(),
-		'1.5.0'
+		array( 'ekwa-style' ),
+		'1.5.7' // bump this whenever style.css changes to bust the cache
 	);
 }
+add_action( 'wp_enqueue_scripts', 'ekwa_child_enqueue_styles' ); 
 
 /**
  * Enqueue child theme frontend JS. (May be inlined by the parent theme — see
